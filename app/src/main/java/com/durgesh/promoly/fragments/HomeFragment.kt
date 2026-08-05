@@ -36,6 +36,7 @@ class HomeFragment : Fragment() {
     private lateinit var ivProfileImage: ImageView
     private lateinit var tvGreeting: TextView
     private lateinit var tvNewCollabs: TextView
+    private lateinit var tvNotificationBadge: TextView
     private lateinit var tvActiveTasksCount: TextView
     private lateinit var tvActiveCollabsCount: TextView
     private lateinit var tvCompletedCollabsCount: TextView
@@ -62,6 +63,7 @@ class HomeFragment : Fragment() {
         ivProfileImage = view.findViewById(R.id.ivProfileImageofHome)
         tvGreeting = view.findViewById(R.id.tvGreeting)
         tvNewCollabs = view.findViewById(R.id.tvNewCollabs)
+        tvNotificationBadge = view.findViewById(R.id.tvNotificationBadge)
         tvActiveTasksCount = view.findViewById(R.id.tvActiveTasksCount)
         tvActiveCollabsCount = view.findViewById(R.id.tvActiveCollabsCount)
         tvCompletedCollabsCount = view.findViewById(R.id.tvCompletedCollabsCount)
@@ -73,6 +75,10 @@ class HomeFragment : Fragment() {
         ivProfileImage.setOnClickListener {
             val bottomNav = requireActivity().findViewById<com.google.android.material.bottomnavigation.BottomNavigationView>(R.id.bottomNavigationView)
             bottomNav?.selectedItemId = R.id.navigation_profile
+        }
+
+        view.findViewById<View>(R.id.btnNotification).setOnClickListener {
+            startActivity(Intent(requireContext(), com.durgesh.promoly.activity.NotificationsActivity::class.java))
         }
 
         view.findViewById<View>(R.id.cvSearchHome).setOnClickListener {
@@ -128,6 +134,8 @@ class HomeFragment : Fragment() {
             collabList.addAll(DataRepository.cachedCollabRequests)
             collabAdapter.notifyDataSetChanged()
             tvNewCollabs.text = "${collabList.size} new"
+            tvNotificationBadge.text = collabList.size.toString()
+            tvNotificationBadge.visibility = if (collabList.isNotEmpty()) View.VISIBLE else View.GONE
             llEmptyCollabs.visibility = View.GONE
             rvCollabRequests.visibility = View.VISIBLE
         }
@@ -206,6 +214,14 @@ class HomeFragment : Fragment() {
                 } else hasMoreCollabs = false
                 collabAdapter.notifyDataSetChanged()
                 tvNewCollabs.text = "${collabList.size}${if (hasMoreCollabs) "+" else ""} new"
+                
+                if (collabList.isNotEmpty()) {
+                    tvNotificationBadge.text = collabList.size.toString()
+                    tvNotificationBadge.visibility = View.VISIBLE
+                } else {
+                    tvNotificationBadge.visibility = View.GONE
+                }
+
                 if (collabList.isEmpty()) {
                     llEmptyCollabs.visibility = View.VISIBLE
                     rvCollabRequests.visibility = View.GONE

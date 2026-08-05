@@ -50,18 +50,40 @@
                 android:textSize="@dimen/_14ssp"
                 android:textStyle="bold" />
 
-            <com.google.android.material.imageview.ShapeableImageView
-                android:id="@+id/btnNotification"
-                android:layout_width="@dimen/_45sdp"
-                android:layout_height="@dimen/_45sdp"
-                android:background="#F2F4F7"
-                android:padding="@dimen/_5sdp"
-                android:layout_marginStart="@dimen/_5sdp"
-                android:scaleType="centerInside"
-                android:src="@drawable/bell"
-                android:elevation="@dimen/_4sdp"
-                android:stateListAnimator="@animator/button_click_animator"
-                app:shapeAppearanceOverlay="@style/CircleImageView" />
+            <FrameLayout
+                android:id="@+id/flNotification"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/_5sdp">
+
+                <com.google.android.material.imageview.ShapeableImageView
+                    android:id="@+id/btnNotification"
+                    android:layout_width="@dimen/_45sdp"
+                    android:layout_height="@dimen/_45sdp"
+                    android:background="#F2F4F7"
+                    android:padding="@dimen/_5sdp"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/bell"
+                    android:elevation="@dimen/_4sdp"
+                    android:stateListAnimator="@animator/button_click_animator"
+                    app:shapeAppearanceOverlay="@style/CircleImageView" />
+
+                <TextView
+                    android:id="@+id/tvNotificationBadge"
+                    android:layout_width="@dimen/_16sdp"
+                    android:layout_height="@dimen/_16sdp"
+                    android:layout_gravity="top|end"
+                    android:layout_marginTop="@dimen/_4sdp"
+                    android:layout_marginEnd="@dimen/_4sdp"
+                    android:background="@drawable/badge_background"
+                    android:elevation="@dimen/_5sdp"
+                    android:gravity="center"
+                    android:text="0"
+                    android:textColor="@color/white"
+                    android:textSize="@dimen/_8ssp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+            </FrameLayout>
         </LinearLayout>
 
         <!-- Search Bar -->
