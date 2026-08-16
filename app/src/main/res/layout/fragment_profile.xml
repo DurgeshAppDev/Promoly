@@ -125,6 +125,7 @@
             android:clipToPadding="false">
 
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cvProfileCollabs"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
@@ -132,7 +133,10 @@
                 app:cardCornerRadius="@dimen/_12sdp"
                 app:cardElevation="@dimen/_4sdp"
                 app:cardUseCompatPadding="true"
-                app:strokeWidth="0dp">
+                app:strokeWidth="0dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground">
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -158,6 +162,7 @@
             </com.google.android.material.card.MaterialCardView>
 
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cvProfileFollowers"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
@@ -165,7 +170,10 @@
                 app:cardCornerRadius="@dimen/_12sdp"
                 app:cardElevation="@dimen/_4sdp"
                 app:cardUseCompatPadding="true"
-                app:strokeWidth="0dp">
+                app:strokeWidth="0dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground">
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -191,6 +199,7 @@
             </com.google.android.material.card.MaterialCardView>
 
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cvProfileTasks"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
@@ -198,7 +207,10 @@
                 app:cardCornerRadius="@dimen/_12sdp"
                 app:cardElevation="@dimen/_4sdp"
                 app:cardUseCompatPadding="true"
-                app:strokeWidth="0dp">
+                app:strokeWidth="0dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground">
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"

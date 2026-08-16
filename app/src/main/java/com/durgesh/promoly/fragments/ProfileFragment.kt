@@ -18,6 +18,8 @@ import com.durgesh.promoly.activity.LoginActivity
 import com.durgesh.promoly.activity.ProfileInformation
 import com.durgesh.promoly.activity.NotificationSettingsActivity
 import com.durgesh.promoly.activity.PaymentMethodsActivity
+import com.durgesh.promoly.activity.All_Followers_Activity
+import com.durgesh.promoly.activity.CompletedTasksActivity
 import com.durgesh.promoly.util.Constants
 import com.durgesh.promoly.util.FcmUtils
 import com.durgesh.promoly.util.showToast
@@ -74,6 +76,20 @@ class ProfileFragment : Fragment() {
 
         view.findViewById<LinearLayout>(R.id.btnPaymentMethods).setOnClickListener {
             startActivity(Intent(requireContext(), PaymentMethodsActivity::class.java))
+        }
+
+        view.findViewById<View>(R.id.cvProfileCollabs).setOnClickListener {
+            preferenceManager.saveCollabFilter("Completed")
+            val bottomNav = requireActivity().findViewById<com.google.android.material.bottomnavigation.BottomNavigationView>(R.id.bottomNavigationView)
+            bottomNav?.selectedItemId = R.id.navigation_collabs
+        }
+
+        view.findViewById<View>(R.id.cvProfileFollowers).setOnClickListener {
+            startActivity(Intent(requireContext(), All_Followers_Activity::class.java))
+        }
+
+        view.findViewById<View>(R.id.cvProfileTasks).setOnClickListener {
+            startActivity(Intent(requireContext(), CompletedTasksActivity::class.java))
         }
 
         view.findViewById<LinearLayout>(R.id.btnLogOut).setOnClickListener {
@@ -145,15 +161,36 @@ class ProfileFragment : Fragment() {
     }
 
     private fun loadStatCounts(userId: String) {
+        // Count completed tasks
         db.collection(Constants.COLLECTION_TASKS)
             .whereEqualTo("userId", userId)
             .get()
-            .addOnSuccessListener { documents ->
-                if (isAdded) {
-                    val count = documents.size()
-                    tvProfileTasksCount.text = count.toString()
-                    preferenceManager.saveTasksCount(count)
+            .addOnSuccessListener { taskDocs ->
+                var completedTasksCount = 0
+                for (doc in taskDocs) {
+                    if (doc.getString("status") == "Completed") {
+                        completedTasksCount++
+                    }
                 }
+
+                // Also count completed collabs
+                db.collection(Constants.COLLECTION_COLLABS)
+                    .whereEqualTo("status", "Completed")
+                    .get()
+                    .addOnSuccessListener { collabDocs ->
+                        var completedCollabsCount = 0
+                        for (doc in collabDocs) {
+                            if (doc.getString("senderId") == userId || doc.getString("receiverId") == userId) {
+                                completedCollabsCount++
+                            }
+                        }
+                        
+                        val totalDone = completedTasksCount + completedCollabsCount
+                        if (isAdded) {
+                            tvProfileTasksCount.text = totalDone.toString()
+                            preferenceManager.saveTasksCount(totalDone)
+                        }
+                    }
             }
 
         db.collection(Constants.COLLECTION_COLLABS)

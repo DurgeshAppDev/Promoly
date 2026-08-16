@@ -29,11 +29,14 @@ class CollabsFragment : Fragment() {
     private lateinit var btnCompleted: com.google.android.material.button.MaterialButton
     private lateinit var pbCollabs: android.widget.ProgressBar
     private lateinit var llEmptyCollabs: View
+    private lateinit var preferenceManager: com.durgesh.promoly.util.PreferenceManager
     private var currentFilter = "All"
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
         val view = inflater.inflate(R.layout.fragment_collabs, container, false)
         db = FirebaseFirestore.getInstance()
+        preferenceManager = com.durgesh.promoly.util.PreferenceManager(requireContext())
+
         rvCollabProgress = view.findViewById(R.id.rvCollabRequests)
         btnAll = view.findViewById(R.id.btnAllCollab)
         btnMyCollab = view.findViewById(R.id.btnMyCollab)
@@ -43,10 +46,14 @@ class CollabsFragment : Fragment() {
         pbCollabs = view.findViewById(R.id.pbCollabs)
         llEmptyCollabs = view.findViewById(R.id.llEmptyCollabs)
 
+        currentFilter = preferenceManager.getCollabFilter()
+        preferenceManager.saveCollabFilter("All")
+
         rvCollabProgress.layoutManager = LinearLayoutManager(requireContext())
         adapter = AdapterCollabProgress(progressList) { showUpdateProgressDialog(it) }
         rvCollabProgress.adapter = adapter
 
+        updateFilterUI()
         setupFilterButtons()
         loadCollaborations()
         return view
@@ -94,9 +101,21 @@ class CollabsFragment : Fragment() {
 
     private fun updateCollabProgress(collabId: String, newProgress: Int) {
         val updates = hashMapOf<String, Any>("progress" to newProgress)
-        updates["status"] = if (newProgress == 100) "Completed" else "Running"
+        val status = if (newProgress == 100) "Completed" else "Running"
+        updates["status"] = status
         db.collection(Constants.COLLECTION_COLLABS).document(collabId).update(updates).addOnSuccessListener {
             showToast("Updated!")
+            if (newProgress == 100) {
+                // Also update the associated task if it exists
+                db.collection(Constants.COLLECTION_COLLABS).document(collabId).get()
+                    .addOnSuccessListener { document ->
+                        val taskId = document.getString("taskId")
+                        if (!taskId.isNullOrEmpty()) {
+                            db.collection(Constants.COLLECTION_TASKS).document(taskId)
+                                .update("status", "Completed")
+                        }
+                    }
+            }
         }
     }
 

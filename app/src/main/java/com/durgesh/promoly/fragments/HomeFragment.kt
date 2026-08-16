@@ -85,6 +85,11 @@ class HomeFragment : Fragment() {
             startActivity(Intent(requireContext(), SearchUserActivity::class.java))
         }
 
+        view.findViewById<View>(R.id.tvViewAllCampaigns).setOnClickListener {
+            val bottomNav = requireActivity().findViewById<com.google.android.material.bottomnavigation.BottomNavigationView>(R.id.bottomNavigationView)
+            bottomNav?.selectedItemId = R.id.navigation_tasks
+        }
+
         rvTodaysTasks.layoutManager = LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
         taskAdapter = AdapterTasks(taskList)
         rvTodaysTasks.adapter = taskAdapter
@@ -235,7 +240,7 @@ class HomeFragment : Fragment() {
 
     private fun loadStatCounts() {
         val userId = auth.currentUser?.uid ?: return
-        db.collection(Constants.COLLECTION_TASKS).whereEqualTo("userId", userId).get()
+        db.collection(Constants.COLLECTION_TASKS).whereEqualTo("userId", userId).whereEqualTo("status", "Active").get()
             .addOnSuccessListener { documents ->
                 if (isAdded) {
                     tvActiveTasksCount.text = documents.size().toString()

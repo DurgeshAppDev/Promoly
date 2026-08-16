@@ -25,7 +25,14 @@ class PreferenceManager(context: Context) {
         const val KEY_NOTIF_SECURITY = "notifSecurity"
         const val KEY_NOTIF_PRO_UPDATES = "notifProUpdates"
         const val KEY_NOTIF_MARKETING = "notifMarketing"
+        private const val KEY_COLLAB_FILTER = "collabFilter"
     }
+
+    fun saveCollabFilter(filter: String) {
+        sharedPreferences.edit().putString(KEY_COLLAB_FILTER, filter).apply()
+    }
+
+    fun getCollabFilter(): String = sharedPreferences.getString(KEY_COLLAB_FILTER, "All") ?: "All"
 
     fun setNotificationSetting(key: String, value: Boolean) {
         sharedPreferences.edit().putBoolean(key, value).apply()
