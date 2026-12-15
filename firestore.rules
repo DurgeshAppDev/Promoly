@@ -1,0 +1,108 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // -------------------------------------------------------------
+    // USERS COLLECTION: /Users/{userId}
+    // -------------------------------------------------------------
+    match /Users/{userId} {
+      // Any authenticated user can read profiles (search, view profiles, chats, notifications)
+      allow read: if isAuthenticated();
+      // Owner can create or delete their user document
+      allow create, delete: if isOwner(userId);
+      // Owner can update any user field; authenticated users can update followers count (for follow/unfollow)
+      allow update: if isOwner(userId)
+                   || (isAuthenticated() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['followers']));
+    }
+
+    // -------------------------------------------------------------
+    // TASKS COLLECTION: /tasks/{taskId}
+    // -------------------------------------------------------------
+    match /tasks/{taskId} {
+      // Authenticated users can read tasks across feeds, profiles, and collab requests
+      allow read: if isAuthenticated();
+
+      // Creating a task: User must set themselves as the task owner (userId)
+      allow create: if isAuthenticated()
+                   && request.resource.data.userId == request.auth.uid;
+
+      // Updating a task: Task owner can update all details; collaborators can update status/collab counters
+      allow update: if isAuthenticated()
+                   && (resource.data.userId == request.auth.uid || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'collabCount', 'activeCollabCount']));
+
+      // Deleting a task: Only the owner of the task can delete it
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+
+    // -------------------------------------------------------------
+    // COLLABS COLLECTION: /collabs/{collabId}
+    // -------------------------------------------------------------
+    match /collabs/{collabId} {
+      // Authenticated users can read collaborations
+      allow read: if isAuthenticated();
+
+      // Creating a collab request: Request sender must be the logged-in user
+      allow create: if isAuthenticated()
+                   && request.resource.data.senderId == request.auth.uid;
+
+      // Updating or deleting a collab: Only the sender or receiver involved can modify/delete it
+      allow update, delete: if isAuthenticated()
+                          && (resource.data.senderId == request.auth.uid || resource.data.receiverId == request.auth.uid);
+    }
+
+    // -------------------------------------------------------------
+    // FOLLOWERS COLLECTION: /Followers/{userId} & subcollection /UserFollowers/{followerId}
+    // -------------------------------------------------------------
+    match /Followers/{userId} {
+      allow read, write: if isAuthenticated();
+
+      match /UserFollowers/{followerId} {
+        // Authenticated users can read followers lists
+        allow read: if isAuthenticated();
+        // A user can only follow (create) or unfollow (delete) using their own UID
+        allow create, update, delete: if isOwner(followerId);
+      }
+    }
+
+    // -------------------------------------------------------------
+    // CHATS COLLECTION: /chats/{chatId} & subcollection /messages/{messageId}
+    // -------------------------------------------------------------
+    match /chats/{chatId} {
+      // Chat ID is formatted as "uid1_uid2" (sorted)
+      // Only chat participants can read or write the parent chat document
+      allow read, write: if isAuthenticated() && request.auth.uid in chatId.split('_');
+
+      match /messages/{messageId} {
+        // Read messages: Only chat participants (sender, receiver, or user in chatId)
+        allow read: if isAuthenticated() && (
+          request.auth.uid in chatId.split('_') ||
+          resource.data.senderId == request.auth.uid ||
+          resource.data.receiverId == request.auth.uid
+        );
+
+        // Send message: senderId must be the logged-in user, and user must be part of chatId
+        allow create: if isAuthenticated()
+                     && request.resource.data.senderId == request.auth.uid
+                     && request.auth.uid in chatId.split('_');
+
+        // Update/Delete messages: Only sender or receiver
+        allow update, delete: if isAuthenticated()
+                            && (resource.data.senderId == request.auth.uid || resource.data.receiverId == request.auth.uid);
+      }
+    }
+
+    // Default rule: Deny access to all other collections
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
