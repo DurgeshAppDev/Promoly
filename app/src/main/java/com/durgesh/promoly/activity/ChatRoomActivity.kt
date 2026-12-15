@@ -8,10 +8,7 @@ import android.widget.EditText
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.TextView
-import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
@@ -23,8 +20,8 @@ import com.durgesh.promoly.util.FcmNotificationSender
 import com.durgesh.promoly.util.showToast
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.Query
-import java.util.*
 
 class ChatRoomActivity : AppCompatActivity() {
 
@@ -44,6 +41,7 @@ class ChatRoomActivity : AppCompatActivity() {
     private var receiverId: String? = null
     private var chatId: String? = null
     private var currentUserName: String = "Name"
+    private var messagesListener: ListenerRegistration? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -58,7 +56,13 @@ class ChatRoomActivity : AppCompatActivity() {
             return
         }
 
-        val currentUserId = auth.currentUser?.uid ?: return
+        val currentUserId = auth.currentUser?.uid
+        if (currentUserId == null) {
+            showToast("Authentication required")
+            finish()
+            return
+        }
+
         chatId = if (currentUserId < receiverId!!) {
             "${currentUserId}_${receiverId}"
         } else {
@@ -101,6 +105,7 @@ class ChatRoomActivity : AppCompatActivity() {
     private fun loadReceiverInfo() {
         db.collection(Constants.COLLECTION_USERS).document(receiverId!!).get()
             .addOnSuccessListener { doc ->
+                if (isFinishing || isDestroyed) return@addOnSuccessListener
                 if (doc.exists()) {
                     val name = doc.getString("name") ?: "Name"
                     val imageUrl = doc.getString("profileImageUrl")
@@ -124,18 +129,22 @@ class ChatRoomActivity : AppCompatActivity() {
     }
 
     private fun loadCurrentUserInfo() {
-        db.collection(Constants.COLLECTION_USERS).document(auth.currentUser!!.uid).get()
+        val uid = auth.currentUser?.uid ?: return
+        db.collection(Constants.COLLECTION_USERS).document(uid).get()
             .addOnSuccessListener { doc ->
+                if (isFinishing || isDestroyed) return@addOnSuccessListener
                 currentUserName = doc.getString("name") ?: "Name"
             }
     }
 
     private fun loadMessages() {
-        db.collection(Constants.COLLECTION_CHATS)
+        messagesListener?.remove()
+        messagesListener = db.collection(Constants.COLLECTION_CHATS)
             .document(chatId!!)
             .collection("messages")
             .orderBy("timestamp", Query.Direction.ASCENDING)
             .addSnapshotListener { snapshots, e ->
+                if (isFinishing || isDestroyed) return@addSnapshotListener
                 if (e != null) {
                     Log.e("ChatRoom", "Listen failed", e)
                     return@addSnapshotListener
@@ -181,6 +190,7 @@ class ChatRoomActivity : AppCompatActivity() {
             .collection("messages").document(messageId)
             .set(messageData)
             .addOnSuccessListener {
+                if (isFinishing || isDestroyed) return@addOnSuccessListener
                 // Send notification to the receiver
                 FcmNotificationSender.sendNotification(
                     context = this,
@@ -191,7 +201,13 @@ class ChatRoomActivity : AppCompatActivity() {
                 )
             }
             .addOnFailureListener { e ->
+                if (isFinishing || isDestroyed) return@addOnFailureListener
                 showToast("Failed to send message: ${e.message}")
             }
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        messagesListener?.remove()
     }
 }

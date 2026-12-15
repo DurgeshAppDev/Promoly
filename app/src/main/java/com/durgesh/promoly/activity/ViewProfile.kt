@@ -11,8 +11,6 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
@@ -26,6 +24,7 @@ import com.durgesh.promoly.util.showToast
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.Query
 
 class ViewProfile : AppCompatActivity() {
@@ -45,6 +44,11 @@ class ViewProfile : AppCompatActivity() {
     private val taskList = mutableListOf<ModelTaskPriority>()
     private lateinit var db: FirebaseFirestore
     private var profileUserId: String? = null
+
+    private var followListener: ListenerRegistration? = null
+    private var profileListener: ListenerRegistration? = null
+    private var collabsListener: ListenerRegistration? = null
+    private var tasksListener: ListenerRegistration? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -82,7 +86,7 @@ class ViewProfile : AppCompatActivity() {
         val btnFollow = findViewById<com.google.android.material.button.MaterialButton>(R.id.btnFollow)
         val btnMessage = findViewById<com.google.android.material.button.MaterialButton>(R.id.btnMessage)
 
-        findViewById<ImageButton>(R.id.btnBack).setOnClickListener { onBackPressed() }
+        findViewById<ImageButton>(R.id.btnBack).setOnClickListener { finish() }
 
         llFollowers.setOnClickListener {
             val intent = Intent(this, All_Followers_Activity::class.java)
@@ -110,8 +114,10 @@ class ViewProfile : AppCompatActivity() {
 
     private fun checkFollowStatus(button: com.google.android.material.button.MaterialButton) {
         val currentUserId = FirebaseAuth.getInstance().currentUser?.uid ?: return
-        db.collection(Constants.COLLECTION_FOLLOWERS).document(profileUserId!!).collection("UserFollowers").document(currentUserId)
+        followListener?.remove()
+        followListener = db.collection(Constants.COLLECTION_FOLLOWERS).document(profileUserId!!).collection("UserFollowers").document(currentUserId)
             .addSnapshotListener { snapshot, _ ->
+                if (isFinishing || isDestroyed) return@addSnapshotListener
                 if (snapshot != null && snapshot.exists()) setFollowingUI(button) else setFollowUI(button)
             }
     }
@@ -135,10 +141,12 @@ class ViewProfile : AppCompatActivity() {
 
         if (button.text == "Follow") {
             followerRef.set(hashMapOf("timestamp" to FieldValue.serverTimestamp())).addOnSuccessListener {
+                if (isFinishing || isDestroyed) return@addOnSuccessListener
                 db.collection(Constants.COLLECTION_USERS).document(profileUserId!!).update("followers", FieldValue.increment(1))
             }
         } else {
             followerRef.delete().addOnSuccessListener {
+                if (isFinishing || isDestroyed) return@addOnSuccessListener
                 val userRef = db.collection(Constants.COLLECTION_USERS).document(profileUserId!!)
                 db.runTransaction { transaction ->
                     val snapshot = transaction.get(userRef)
@@ -163,8 +171,10 @@ class ViewProfile : AppCompatActivity() {
     }
 
     private fun loadProfileData() {
-        db.collection(Constants.COLLECTION_USERS).document(profileUserId!!)
+        profileListener?.remove()
+        profileListener = db.collection(Constants.COLLECTION_USERS).document(profileUserId!!)
             .addSnapshotListener { doc, _ ->
+                if (isFinishing || isDestroyed) return@addSnapshotListener
                 if (doc != null && doc.exists()) {
                     val name = doc.getString("name") ?: "Name"
                     val profession = doc.getString("profession") ?: ""
@@ -194,7 +204,9 @@ class ViewProfile : AppCompatActivity() {
     }
 
     private fun loadCollabs() {
-        db.collection(Constants.COLLECTION_COLLABS).addSnapshotListener { snapshots, e ->
+        collabsListener?.remove()
+        collabsListener = db.collection(Constants.COLLECTION_COLLABS).addSnapshotListener { snapshots, e ->
+            if (isFinishing || isDestroyed) return@addSnapshotListener
             if (e != null || snapshots == null) return@addSnapshotListener
             collabList.clear()
             var completedCount = 0
@@ -219,8 +231,10 @@ class ViewProfile : AppCompatActivity() {
     }
 
     private fun loadTasks() {
-        db.collection(Constants.COLLECTION_TASKS).whereEqualTo("userId", profileUserId).orderBy("createdAt", Query.Direction.DESCENDING)
+        tasksListener?.remove()
+        tasksListener = db.collection(Constants.COLLECTION_TASKS).whereEqualTo("userId", profileUserId).orderBy("createdAt", Query.Direction.DESCENDING)
             .addSnapshotListener { snapshots, e ->
+                if (isFinishing || isDestroyed) return@addSnapshotListener
                 if (e != null || snapshots == null) return@addSnapshotListener
                 taskList.clear()
                 for (doc in snapshots) {
@@ -229,5 +243,13 @@ class ViewProfile : AppCompatActivity() {
                 taskAdapter.notifyDataSetChanged()
                 tvProfileTasksCount.text = taskList.size.toString()
             }
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        followListener?.remove()
+        profileListener?.remove()
+        collabsListener?.remove()
+        tasksListener?.remove()
     }
 }
